@@ -87,6 +87,13 @@ const plistUpdates: Array<[string, string]> = [
   ["CFBundleShortVersionString", "0.1.0"],
   ["CFBundleVersion", "1"],
   ["NSUserNotificationAlertStyle", "banner"],
+  // Shown in macOS privacy prompts. termdeck itself never reads these folders;
+  // the shells and agents running in its terminals do, and macOS attributes it here.
+  ["NSDocumentsFolderUsageDescription", "A shell or coding agent running in a termdeck terminal is trying to access your Documents folder."],
+  ["NSDesktopFolderUsageDescription", "A shell or coding agent running in a termdeck terminal is trying to access your Desktop folder."],
+  ["NSDownloadsFolderUsageDescription", "A shell or coding agent running in a termdeck terminal is trying to access your Downloads folder."],
+  ["NSRemovableVolumesUsageDescription", "A shell or coding agent running in a termdeck terminal is trying to access a removable volume."],
+  ["NSNetworkVolumesUsageDescription", "A shell or coding agent running in a termdeck terminal is trying to access a network volume."],
 ];
 for (const [key, value] of plistUpdates) {
   run(["plutil", "-replace", key, "-string", value, plist]);
