@@ -143,6 +143,10 @@ let groupOrder: string[] = (() => {
 let dragKind: "group" | "session" | null = null;
 let dragGroupName: string | null = null;
 let dragSessionId: string | null = null;
+// While an inline rename input is open in the sidebar, defer re-renders so
+// live status updates don't destroy the input mid-edit.
+let sidebarEditing = false;
+let sidebarRenderPending = false;
 let termFontSize = Math.max(
   MIN_FONT_SIZE,
   Math.min(MAX_FONT_SIZE, Number(localStorage.getItem(STORAGE_FONT_SIZE_KEY)) || DEFAULT_FONT_SIZE)
@@ -445,6 +449,11 @@ function updateDocumentTitle() {
 }
 
 function renderSidebar() {
+  if (sidebarEditing) {
+    sidebarRenderPending = true;
+    return;
+  }
+  sidebarRenderPending = false;
   renderAttentionBar();
   updateDocumentTitle();
 
@@ -598,9 +607,11 @@ function renderSidebar() {
       input.value = project;
       input.spellcheck = false;
       let done = false;
+      sidebarEditing = true;
       const finish = async (commit: boolean) => {
         if (done) return;
         done = true;
+        sidebarEditing = false;
         const next = input.value.trim();
         if (commit && next && next !== project) {
           const toUpdate = sessions.filter((s) => s.project === project);
@@ -744,7 +755,69 @@ function renderSidebar() {
         </span>
         <span class="session-indicator">${rightIndicator}</span>
       `;
-      btn.addEventListener("click", () => selectSession(s.id));
+      const startRename = () => {
+        // Swap the <button> for a plain div while editing: an <input> nested in a
+        // <button> doesn't edit reliably, and the row must not select/drag meanwhile.
+        const row = document.createElement("div");
+        row.className = btn.className;
+        row.innerHTML = btn.innerHTML;
+        const titleSpan = row.querySelector<HTMLElement>(".session-title")!;
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "session-title-input";
+        input.value = s.title;
+        input.spellcheck = false;
+        let done = false;
+        sidebarEditing = true;
+        const finish = async (commit: boolean) => {
+          if (done) return;
+          done = true;
+          sidebarEditing = false;
+          const next = input.value.trim();
+          if (commit && next && next !== s.title) {
+            s.title = next;
+            renderSidebar();
+            renderHeader();
+            await fetch(`/api/sessions/${encodeURIComponent(s.id)}`, {
+              method: "PATCH",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ title: next }),
+            });
+          } else {
+            renderSidebar();
+          }
+          if (activeSessionId === s.id) mounted.get(s.id)?.term.focus();
+        };
+        input.addEventListener("blur", () => void finish(true));
+        input.addEventListener("keydown", (ev) => {
+          ev.stopPropagation();
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            void finish(true);
+          } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            void finish(false);
+          }
+        });
+        titleSpan.replaceWith(input);
+        btn.replaceWith(row);
+        input.focus();
+        input.select();
+      };
+
+      btn.addEventListener("click", (e) => {
+        // Like group labels: clicking the title of the selected session renames it.
+        // Any other click (or the title of an unselected session) selects.
+        const onTitle = (e.target as HTMLElement).closest(".session-title");
+        if (onTitle && s.id === activeSessionId) {
+          e.preventDefault();
+          startRename();
+          return;
+        }
+        selectSession(s.id);
+      });
+      const titleEl = btn.querySelector<HTMLElement>(".session-title")!;
+      if (s.id === activeSessionId) titleEl.title = "Click to rename";
       groupEl.appendChild(btn);
     }
 
