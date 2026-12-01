@@ -1,4 +1,4 @@
-export type AgentKind = "claude" | "antigravity" | "codex" | "gemini" | "shell";
+export type AgentKind = "claude" | "antigravity" | "codex" | "shell";
 
 export type SessionStatus = "working" | "needs_input" | "idle" | "exited" | "dormant";
 
@@ -66,15 +66,6 @@ export const AGENT_PRESETS: Record<AgentKind, AgentPreset> = {
     buildStartCommand: () => "codex",
     buildResumeCommand: (s) =>
       s.externalSessionId ? `codex resume ${shellQuote(s.externalSessionId)}` : "codex resume --last",
-  },
-  gemini: {
-    id: "gemini",
-    label: "Gemini CLI",
-    shortLabel: "Gemini",
-    cliBinary: "gemini",
-    accent: "#38bdf8",
-    buildStartCommand: () => "gemini",
-    buildResumeCommand: () => "gemini --resume latest",
   },
   shell: {
     id: "shell",

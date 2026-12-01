@@ -58,7 +58,6 @@ const AGENT_META: Array<{ id: AgentKind; label: string; bin: string; color: stri
   { id: "claude", label: "Claude", bin: "claude", color: "#d97757" },
   { id: "antigravity", label: "Antigravity", bin: "agy", color: "#6c8cff" },
   { id: "codex", label: "Codex", bin: "codex", color: "#10b981" },
-  { id: "gemini", label: "Gemini", bin: "gemini", color: "#38bdf8" },
   { id: "shell", label: "Shell", bin: "", color: "#9ca3af" },
 ];
 
@@ -77,10 +76,6 @@ function agentIconSvg(agent: AgentKind, size = 15): string {
       return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none">
         <polygon points="8,1.7 13.4,4.8 13.4,11.2 8,14.3 2.6,11.2 2.6,4.8" stroke="#10b981" stroke-width="1.4" fill="rgba(16,185,129,0.16)"/>
         <path d="M6.2 6.4L8.8 8L6.2 9.6" stroke="#34d399" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>`;
-    case "gemini":
-      return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none">
-        <path d="M8 1.5C8.5 5.4 10.6 7.5 14.5 8C10.6 8.5 8.5 10.6 8 14.5C7.5 10.6 5.4 8.5 1.5 8C5.4 7.5 7.5 5.4 8 1.5Z" fill="#38bdf8"/>
       </svg>`;
     default:
       return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none">

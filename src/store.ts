@@ -277,7 +277,7 @@ export function readLocalGitBranch(cwd: string): string | undefined {
 }
 
 export function detectLocalBinaries(): Record<string, boolean> {
-  const bins = ["claude", "agy", "codex", "gemini", "tmux"];
+  const bins = ["claude", "agy", "codex", "tmux"];
   const found: Record<string, boolean> = {};
   for (const bin of bins) {
     found[bin] = Bun.which(bin) !== null;

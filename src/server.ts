@@ -342,7 +342,7 @@ function createServerHandlers(isRemoteListener: boolean) {
         customResumeCommand?: string;
       };
 
-      const validAgents: AgentKind[] = ["claude", "antigravity", "codex", "gemini", "shell"];
+      const validAgents: AgentKind[] = ["claude", "antigravity", "codex", "shell"];
       const agent: AgentKind = validAgents.includes(body.agent as AgentKind)
         ? (body.agent as AgentKind)
         : "claude";
