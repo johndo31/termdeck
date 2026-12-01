@@ -1390,6 +1390,18 @@ function renderAgentPicker() {
     `;
     btn.addEventListener("click", () => {
       selectedModalAgent = agent.id;
+      // A plain shell starts in the home folder (like a new Terminal window),
+      // unless the directory was already chosen; switching away restores it.
+      const cwdNow = inputCwdEl.value.trim();
+      if (agent.id === "shell" && modalDefaultCwd && cwdNow === modalDefaultCwd && cwdNow !== meta.homeDir) {
+        inputCwdEl.value = meta.homeDir;
+        modalCwdAutoHome = true;
+        void discoverForCurrentModalCwd();
+      } else if (agent.id !== "shell" && modalCwdAutoHome && cwdNow === meta.homeDir) {
+        inputCwdEl.value = modalDefaultCwd;
+        modalCwdAutoHome = false;
+        void discoverForCurrentModalCwd();
+      }
       const matching = discoveredForCwd.find((d) => d.agent === agent.id);
       selectedDiscoveredId = matching ? matching.sessionId : null;
       renderAgentPicker();
@@ -1401,7 +1413,7 @@ function renderAgentPicker() {
 
 function renderQuickProjects() {
   quickProjectsEl.innerHTML = "";
-  for (const proj of meta.projects.slice(0, 14)) {
+  for (const proj of [{ name: "Home", path: meta.homeDir }, ...meta.projects.slice(0, 14)]) {
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "quick-chip";
@@ -1416,6 +1428,11 @@ function renderQuickProjects() {
   }
 }
 
+function isHomeDir(p: string): boolean {
+  const cleaned = p.replace(/\/+$/, "");
+  return cleaned === "~" || cleaned === meta.homeDir.replace(/\/+$/, "");
+}
+
 function folderBasename(p: string): string {
   const cleaned = p.replace(/\/+$/, "");
   if (!cleaned || cleaned === "~") return "home";
@@ -1423,12 +1440,21 @@ function folderBasename(p: string): string {
   return idx >= 0 ? cleaned.slice(idx + 1) || cleaned : cleaned;
 }
 
+// Directory the New Session modal opened with (empty when prefilled), so picking
+// Shell can switch to home without overriding a folder the user chose.
+let modalDefaultCwd = "";
+// True while the directory shows home only because Shell was picked.
+let modalCwdAutoHome = false;
+
 function openModal(prefill?: { cwd?: string; host?: string; agent?: AgentKind; project?: string }) {
   if (prefill?.agent) selectedModalAgent = prefill.agent;
   renderAgentPicker();
   inputHostEl.value = prefill?.host || "local";
-  const cwd = prefill?.cwd || meta.projects[0]?.path || meta.homeDir;
+  const projectDefault = meta.projects[0]?.path || meta.homeDir;
+  const cwd = prefill?.cwd || (selectedModalAgent === "shell" ? meta.homeDir : projectDefault);
   inputCwdEl.value = cwd;
+  modalDefaultCwd = prefill?.cwd ? "" : projectDefault;
+  modalCwdAutoHome = !prefill?.cwd && selectedModalAgent === "shell" && cwd !== projectDefault;
   inputTitleEl.value = "";
   inputProjectEl.value =
     prefill?.project && prefill.project !== folderBasename(cwd) ? prefill.project : "";
@@ -1486,7 +1512,9 @@ newSessionFormEl.addEventListener("submit", async (e) => {
     host: inputHostEl.value.trim() || "local",
     cwd: inputCwdEl.value.trim() || meta.homeDir,
     title: inputTitleEl.value.trim() || chosenDiscovered?.title || undefined,
-    project: inputProjectEl.value.trim() || undefined,
+    project:
+      inputProjectEl.value.trim() ||
+      (inputHostEl.value.trim() === "local" && isHomeDir(inputCwdEl.value.trim()) ? "Home" : undefined),
     resumeSessionId: chosenDiscovered?.sessionId || undefined,
     customCommand: inputCustomCmdEl.value.trim() || undefined,
     customResumeCommand: inputCustomResumeEl.value.trim() || undefined,
